@@ -1,0 +1,38 @@
+# Gradle & Android build outputs
+.gradle/
+.kotlin/
+build/
+app/build/
+app/.cxx/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Local CMake / test builds & third-party scratch
+build_aot_win/
+build_aot_arm64/
+build_cli_arm64/
+build_unicorn_arm64/
+third_party/
+
+# Proprietary IBM/ETI Eloquence 3.3 binaries & generated AOT C output
+# (User-supplied via tools/prepare_eloq33.py)
+app/src/main/assets/eloq33/*.dll
+app/src/main/assets/eloq33/*.DLL
+app/src/main/assets/eloq33/*.syn
+app/src/main/assets/eloq33/*.SYN
+native/aot_gen/
+
+# Legacy Unicorn backend files
+native/eloq33_emu.cpp
+native/CMakeLists.txt
+
+# Python & IDE
+__pycache__/
+*.pyc
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
