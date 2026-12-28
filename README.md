@@ -1,10 +1,6 @@
 # Eloquence 3.3 for Android
 
-Native **ARM64 (`arm64-v8a`)** Android `TextToSpeechService` for **IBM ViaVoice Outloud / ETI Eloquence 3.3**, powered by a static **x86-32 → C AOT recompiler** and lightweight Win32 runtime shim.
-
-- **Package ID:** `net.strassertech.eloquence33`
-- **Version:** `1.0`
-- **License:** Apache License 2.0 (see [LICENSE](LICENSE))
+Native **ARM64 (`arm64-v8a`)** Android `TextToSpeechService` for **IBM ViaVoice Outloud / ETI Eloquence 3.3**, powered by a static **x86-32 → C AOT recompiler** and lightweight Win32 runtime shim. Licensed under the [Apache License 2.0](LICENSE).
 
 ## Features
 
