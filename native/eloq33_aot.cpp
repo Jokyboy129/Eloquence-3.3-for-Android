@@ -2181,37 +2181,42 @@ bool Eloq33Engine::synthesize(const std::string& textUtf8,
         return true;
     }
 
-    // Split long texts (>60 chars) into short phrases for minimal TTFB and instant cancellation
-    std::vector<std::string> phrases;
+    // Pass text directly to Eloquence 3.3 without mid-sentence splitting so prosody and
+    // sentence flow stay completely natural. Only split extremely long texts (>3500 chars)
+    // at paragraph/sentence boundaries to stay safely within ECI 3.3's internal text buffer.
+    constexpr size_t MAX_ECI_CHUNK = 3500;
+    std::vector<std::string> chunks;
     {
         size_t pos = 0;
         while (pos < ansi.size()) {
             while (pos < ansi.size() && (ansi[pos] == ' ' || ansi[pos] == '\n' || ansi[pos] == '\r' || ansi[pos] == '\t')) pos++;
             if (pos >= ansi.size()) break;
-            if (ansi.size() - pos <= 60) {
-                phrases.push_back(ansi.substr(pos));
+            if (ansi.size() - pos <= MAX_ECI_CHUNK) {
+                chunks.push_back(ansi.substr(pos));
                 break;
             }
             size_t cut = std::string::npos;
-            for (size_t i = pos + 15; i < std::min(ansi.size(), pos + 65); ++i) {
+            size_t searchEnd = std::min(ansi.size(), pos + MAX_ECI_CHUNK);
+            // Prefer paragraph or sentence boundary near the end of the chunk
+            for (size_t i = searchEnd - 1; i > pos + MAX_ECI_CHUNK / 2; --i) {
                 char c = ansi[i];
-                if (c == '.' || c == '!' || c == '?' || c == ';' || c == ':' || c == ',' || c == '\n') {
+                if (c == '\n' || c == '.' || c == '!' || c == '?') {
                     cut = i + 1;
                     break;
                 }
             }
             if (cut == std::string::npos) {
-                for (size_t i = std::min(ansi.size() - 1, pos + 55); i > pos + 15; --i) {
+                for (size_t i = searchEnd - 1; i > pos + MAX_ECI_CHUNK / 2; --i) {
                     if (ansi[i] == ' ') { cut = i + 1; break; }
                 }
             }
-            if (cut == std::string::npos) cut = std::min(ansi.size(), pos + 55);
-            phrases.push_back(ansi.substr(pos, cut - pos));
+            if (cut == std::string::npos) cut = searchEnd;
+            chunks.push_back(ansi.substr(pos, cut - pos));
             pos = cut;
         }
     }
 
-    for (const auto& phrase : phrases) {
+    for (const auto& phrase : chunks) {
         if (impl_->stopFlag.load()) break;
         impl_->writeCString(TEXT_BUF_ADDR, phrase, TEXT_BUF_MAX);
         impl_->callGuest(tc, impl_->fnEciAddText, {impl_->eciHandle, TEXT_BUF_ADDR});

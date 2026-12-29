@@ -188,7 +188,7 @@ class EloquenceTtsService : TextToSpeechService() {
             if (ok && !stopRequested.get() && !isFileCallback && totalBytes >= 8704 && firstChunkTimeMs > 0L) {
                 val totalAudioMs = (totalBytes.toLong() / 2L) * 1000L / EloquenceEngineManager.SAMPLE_RATE_HZ
                 val elapsedMs = SystemClock.elapsedRealtime() - firstChunkTimeMs
-                val waitMs = totalAudioMs - elapsedMs - 60L
+                val waitMs = (totalAudioMs - elapsedMs - 60L).coerceAtMost(900L)
                 if (waitMs > 0L) {
                     try {
                         stopLatch.await(waitMs, TimeUnit.MILLISECONDS)
