@@ -203,18 +203,27 @@ std::string utf8ToLatin1(const std::string& utf8) {
             i++;
         } else if ((c & 0xE0) == 0xC0 && i + 1 < utf8.size()) {
             uint32_t cp = ((c & 0x1F) << 6) | ((unsigned char)utf8[i + 1] & 0x3F);
-            if (cp <= 0xFF) out.push_back((char)cp);
+            // Eloquence 3.3 (especially deu.syn) does not treat Latin-1 0xA0 (NBSP) as
+            // whitespace and spells adjacent words out letter-by-letter when raw 0xA0 is passed.
+            if (cp == 0x00A0 || (cp >= 0x0080 && cp <= 0x009F)) out.push_back(' ');
+            else if (cp == 0x00AD) { /* omit soft hyphen */ }
+            else if (cp == 0x00AB || cp == 0x00BB) out.push_back('"');
+            else if (cp == 0x00B4) out.push_back('\'');
+            else if (cp <= 0xFF) out.push_back((char)cp);
             else out.push_back(' ');
             i += 2;
         } else if ((c & 0xF0) == 0xE0 && i + 2 < utf8.size()) {
             uint32_t cp = ((c & 0x0F) << 12) |
                           (((unsigned char)utf8[i + 1] & 0x3F) << 6) |
                           ((unsigned char)utf8[i + 2] & 0x3F);
-            if (cp == 0x2013 || cp == 0x2014) out.push_back('-');
-            else if (cp == 0x2018 || cp == 0x2019 || cp == 0x201A) out.push_back('\'');
+            if ((cp >= 0x200B && cp <= 0x200F) || (cp >= 0x202A && cp <= 0x202E) ||
+                cp == 0x2060 || (cp >= 0x2066 && cp <= 0x2069) || cp == 0xFEFF) {
+                // Omit zero-width / bidirectional formatting controls so words are not split
+            } else if (cp == 0x2013 || cp == 0x2014) out.push_back('-');
+            else if (cp == 0x2018 || cp == 0x2019 || cp == 0x201A || cp == 0x2039 || cp == 0x203A) out.push_back('\'');
             else if (cp == 0x201C || cp == 0x201D || cp == 0x201E) out.push_back('"');
             else if (cp == 0x2026) out += "...";
-            else if (cp == 0x20AC) out += "Euro";
+            else if (cp == 0x20AC) out += " Euro ";
             else out.push_back(' ');
             i += 3;
         } else if ((c & 0xF8) == 0xF0 && i + 3 < utf8.size()) {

@@ -117,7 +117,8 @@ class EloquenceTtsService : TextToSpeechService() {
         stopRequested.set(false)
 
         try {
-            val text = request.charSequenceText?.toString().orEmpty().trim()
+            val text = request.charSequenceText?.toString().orEmpty()
+                .trim { it.isWhitespace() || it == '\u00A0' }
             val voice = EloquenceEngineManager.findVoice(
                 context = applicationContext,
                 voiceName = request.voiceName ?: currentVoiceName,
