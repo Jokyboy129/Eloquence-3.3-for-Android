@@ -680,20 +680,30 @@ static inline void fpu_fxam(AotCpu* c) {
     else if (v == 0.0) c->fpu_sw |= 0x4000u;
     else c->fpu_sw |= 0x0400u; // normal finite
 }
-static inline double fpu_round_double(const AotCpu* c, double v) {
+static inline double fpu_round_double(AotCpu* c, double v) {
     int rc = (c->fpu_cw >> 10) & 3;
+    double r;
     switch (rc) {
-        case 0: return rint(v);    // nearest even
-        case 1: return floor(v);   // -inf
-        case 2: return ceil(v);    // +inf
-        default: return trunc(v);  // toward zero (used by Borland _ftol!)
+        case 0: r = rint(v); break;    // nearest even
+        case 1: r = floor(v); break;   // -inf
+        case 2: r = ceil(v); break;    // +inf
+        default: r = trunc(v); break;  // toward zero (used by Borland _ftol!)
     }
+    if (r != v && !isnan(v)) {
+        c->fpu_sw |= 0x0020u; // PE (Precision / Inexact exception) — required by Borland _pow/_powl!
+    }
+    return r;
 }
-static inline int64_t fpu_round_i64(const AotCpu* c, double v) {
-    if (isnan(v) || isinf(v)) return (int64_t)0x8000000000000000ULL;
-    double r = fpu_round_double(c, v);
-    if (r >= 9223372036854775808.0 || r < -9223372036854775808.0)
+static inline int64_t fpu_round_i64(AotCpu* c, double v) {
+    if (isnan(v) || isinf(v)) {
+        c->fpu_sw |= 0x0001u; // IE
         return (int64_t)0x8000000000000000ULL;
+    }
+    double r = fpu_round_double(c, v);
+    if (r >= 9223372036854775808.0 || r < -9223372036854775808.0) {
+        c->fpu_sw |= 0x0001u; // IE
+        return (int64_t)0x8000000000000000ULL;
+    }
     return (int64_t)r;
 }
 static inline uint16_t fpu_get_sw(const AotCpu* c) {
